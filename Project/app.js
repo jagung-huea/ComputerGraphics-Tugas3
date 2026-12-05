@@ -63,8 +63,12 @@ function start() {
 
   let activeId = 'ocarina';
   let axis = 'x';
+  let time = 'day';
   let pending = false;
+  const marker = byId('object-marker');
+  const markerPosition = new THREE.Vector3();
   const needle = byId('compass-needle');
+  const artifactRoots = [...objects.values()].map((object) => object.group);
   const ranges = {
     position: { element: byId('position'), unit: ' u' },
     rotation: { element: byId('rotation'), unit: '°' },
@@ -89,6 +93,12 @@ function start() {
     requestAnimationFrame(() => {
       pending = false;
       renderer.render(scene, camera);
+      const { group, markerHeight } = objects.get(activeId);
+      markerPosition.set(0, markerHeight, 0);
+      group.localToWorld(markerPosition).project(camera);
+      const { x, y, z } = markerPosition;
+      marker.hidden = z < -1 || z > 1 || Math.abs(x) > .98 || Math.abs(y) > .93;
+      if (!marker.hidden) marker.style.transform = `translate(${(x + 1) * viewport.clientWidth / 2}px, ${(1 - y) * viewport.clientHeight / 2}px) rotate(45deg)`;
       needle.style.transform = `rotate(${-controls.getAzimuthalAngle()}rad)`;
     });
   }
@@ -184,6 +194,26 @@ function start() {
     requestRender();
   }
 
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pressStart;
+  canvas.addEventListener('pointerdown', (event) => {
+    pressStart = event.isPrimary && event.button === 0 ? [event.clientX, event.clientY] : undefined;
+  });
+  canvas.addEventListener('pointercancel', () => { pressStart = undefined; });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!event.isPrimary || !pressStart) return;
+    const distance = Math.hypot(event.clientX - pressStart[0], event.clientY - pressStart[1]);
+    pressStart = undefined;
+    if (distance > 6) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    raycaster.setFromCamera(pointer, camera);
+    let hit = raycaster.intersectObjects(artifactRoots, true)[0]?.object;
+    while (hit && !hit.userData.artifactId) hit = hit.parent;
+    if (hit) select(hit.userData.artifactId);
+  });
+
   function applyLight() {
     const intensity = ranges.intensity.element.valueAsNumber;
     const hue = ranges.hue.element.valueAsNumber;
@@ -198,6 +228,7 @@ function start() {
   }
 
   function setTime(next) {
+    time = next;
     const preset = timeSettings[next];
     scene.background.setHex(preset.sky);
     scene.fog.color.setHex(preset.sky);
@@ -218,6 +249,7 @@ function start() {
 
   for (const button of buttons('view')) button.addEventListener('click', () => setView(button.dataset.view));
   for (const button of buttons('zoom')) button.addEventListener('click', () => zoom(button.dataset.zoom));
+  for (const button of buttons('time')) button.addEventListener('click', () => setTime(button.dataset.time));
   for (const button of buttons('axis')) {
     button.addEventListener('click', () => {
       axis = button.dataset.axis;
@@ -227,8 +259,26 @@ function start() {
   }
 
   for (const name of ['position', 'rotation', 'scale']) {
-    ranges[name].element.addEventListener('input', (event) => syncRange(name, event.target.valueAsNumber));
+    ranges[name].element.addEventListener('input', (event) => {
+      const value = event.target.valueAsNumber;
+      objects.get(activeId).group[name][axis] = name === 'rotation' ? THREE.MathUtils.degToRad(value) : value;
+      syncRange(name, value);
+      renderer.shadowMap.needsUpdate = true;
+      requestRender();
+    });
   }
+  for (const name of ['intensity', 'hue']) ranges[name].element.addEventListener('input', applyLight);
+
+  byId('reset-object').addEventListener('click', () => {
+    const artifact = objects.get(activeId);
+    artifact.group.position.copy(artifact.position);
+    artifact.group.rotation.copy(artifact.rotation);
+    artifact.group.scale.setScalar(1);
+    syncTransform();
+    renderer.shadowMap.needsUpdate = true;
+    requestRender();
+  });
+  byId('reset-light').addEventListener('click', () => setTime(time));
 
   canvas.addEventListener('keydown', (event) => {
     if (event.key === '+' || event.key === '=' || event.key === '-') {
