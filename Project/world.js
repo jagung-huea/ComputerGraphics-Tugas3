@@ -205,16 +205,10 @@ function shrine(group, stone, stones, gold) {
   drum(group, gold, .91, .87, .088, 8, 0, 1.08, 0);
   drum(group, stone, .93, .94, .17, 8, 0, 1.20, 0);
   const glaze = matte(0x2364c4, { roughness: .29, metalness: .1, flatShading: false, emissive: 0x1e4c88, emissiveIntensity: .35 });
-<<<<<<< HEAD
   const instrument = put(group, createOcarinaGeometry(THREE), glaze, 0, 2.02, 0);
   instrument.name = 'Ocarina Biru';
   instrument.scale.setScalar(1.12);
   instrument.rotation.set(-1.9, -.44, .13);
-=======
-  const instrument = put(group, new THREE.OctahedronGeometry(.58), glaze, 0, 2.02, 0);
-  instrument.scale.setScalar(1.12);
-  instrument.rotation.set(.18, -.44, .13);
->>>>>>> e28babaa1f741880d848a0137794009ad44486e1
   const ring = put(group, new THREE.TorusGeometry(.87, .025, 6, 20), gold, 0, 1.47, 0);
   ring.rotation.x = Math.PI / 2;
   const light = new THREE.PointLight(0x70abff, 2.9, 4.1);
