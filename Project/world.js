@@ -266,14 +266,14 @@ function frame(group, wood, darkWood, gold, stone) {
   box(group, gold, 1.57, 1.12, .13, 0, 1.32, .10);
   box(group, wood, 1.39, .99, .105, 0, 1.32, .14);
   const material = new THREE.MeshBasicMaterial({ color: 0xb3ab90 });
-  put(group, new THREE.PlaneGeometry(1.28, .8), material, 0, 1.32, .197, false);
+  const photoPlane = put(group, new THREE.PlaneGeometry(1.28, .8), material, 0, 1.32, .197, false);
   for (const x of [-.73, .73]) {
     for (const y of [.83, 1.81]) {
       const rivet = box(group, gold, .12, .12, .065, x, y, .194);
       rivet.rotation.z = Math.PI / 4;
     }
   }
-  return material;
+  return photoPlane;
 }
 
 function createWorld(scene) {
@@ -305,6 +305,6 @@ function createWorld(scene) {
   const ocarinaLight = shrine(artifact('ocarina', 'Ocarina Biru', [-.2, .09, .25], 0, 2.69), stone, stones, gold);
   chest(artifact('chest', 'Peti Kayu', [-3.45, .09, 2.1], 15, 1.2), wood, darkWood, gold);
   const lanternLight = lantern(artifact('lantern', 'Lentera Hutan', [3.62, .09, -1.44], -10, 3.55), darkWood, gold, stone);
-  const photoMaterial = frame(artifact('photo', 'Bingkai Foto', [2.64, .09, 2.54], 15, 2), wood, darkWood, gold, stone);
-  return { objects, photoMaterial, ocarinaLight, lanternLight };
+  const photoPlane = frame(artifact('photo', 'Bingkai Foto', [2.64, .09, 2.54], 15, 2), wood, darkWood, gold, stone);
+  return { objects, photoPlane, ocarinaLight, lanternLight };
 }

@@ -1,3 +1,5 @@
+const GROUP_PHOTO = './assets/foto-kelompok.jpg';
+
 const byId = (id) => document.getElementById(id);
 const buttons = (attribute) => [...document.querySelectorAll(`button[data-${attribute}]`)];
 const press = (items, key, value) => {
@@ -21,7 +23,8 @@ const viewSettings = {
 const format = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 
 function start() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  const localFile = location.protocol === 'file:';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: localFile });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -37,7 +40,17 @@ function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0xffffff, 11, 48);
-  const { objects, ocarinaLight, lanternLight } = createWorld(scene);
+  const { objects, photoPlane, ocarinaLight, lanternLight } = createWorld(scene);
+  const photoMaterial = photoPlane.material;
+  const photoImage = new Image(640, 400);
+  const { width: photoWidth, height: photoHeight } = photoPlane.geometry.parameters;
+  const imageToPlane = photoPlane.matrix.clone().set(
+    photoWidth / photoImage.width, 0, 0, -photoWidth / 2,
+    0, -photoHeight / photoImage.height, 0, photoHeight / 2,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  );
+  const imageProjection = photoPlane.matrix.clone();
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
@@ -93,6 +106,7 @@ function start() {
     requestAnimationFrame(() => {
       pending = false;
       renderer.render(scene, camera);
+      if (photoImage.isConnected) positionLocalPhoto();
       const { group, markerHeight } = objects.get(activeId);
       markerPosition.set(0, markerHeight, 0);
       group.localToWorld(markerPosition).project(camera);
@@ -252,6 +266,58 @@ function start() {
     press(buttons('time'), 'time', next);
     applyLight();
   }
+
+  function positionLocalPhoto() {
+    const x = viewport.clientWidth / 2;
+    const y = viewport.clientHeight / 2;
+    imageProjection.set(
+      x, 0, 0, x,
+      0, -y, 0, y,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ).multiply(camera.projectionMatrix)
+      .multiply(camera.matrixWorldInverse)
+      .multiply(photoPlane.matrixWorld)
+      .multiply(imageToPlane);
+    photoImage.style.transform = `matrix3d(${imageProjection.elements.join(',')})`;
+  }
+
+  function applyPhoto(image) {
+    const surface = document.createElement('canvas');
+    surface.width = 640;
+    surface.height = 400;
+    const scale = Math.max(surface.width / image.naturalWidth, surface.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const context = surface.getContext('2d');
+    context.fillStyle = '#211c14';
+    context.fillRect(0, 0, surface.width, surface.height);
+    context.drawImage(image, (surface.width - width) / 2, (surface.height - height) / 2, width, height);
+    photoMaterial.map?.dispose();
+    photoMaterial.map = new THREE.CanvasTexture(surface);
+    photoMaterial.map.colorSpace = THREE.SRGBColorSpace;
+    photoMaterial.color.setHex(0xffffff);
+    photoMaterial.toneMapped = false;
+    photoMaterial.needsUpdate = true;
+    requestRender();
+  }
+
+  photoImage.src = GROUP_PHOTO;
+  photoImage.decode().then(() => {
+    if (localFile) {
+      photoImage.alt = '';
+      photoImage.className = 'scene-photo';
+      viewport.prepend(photoImage);
+      photoMaterial.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(0.0);');
+      };
+      photoMaterial.premultipliedAlpha = true;
+      photoMaterial.needsUpdate = true;
+      requestRender();
+    } else {
+      applyPhoto(photoImage);
+    }
+  }).catch((error) => console.warn('Tekstur foto tidak bisa digunakan.', error));
 
   for (const button of buttons('view')) button.addEventListener('click', () => setView(button.dataset.view));
   for (const button of buttons('zoom')) button.addEventListener('click', () => zoom(button.dataset.zoom));
