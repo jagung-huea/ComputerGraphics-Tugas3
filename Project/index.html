@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./assets/vendor/atlas-3d.js"></script>
+  <script defer src="./assets/ocarina-mesh.js"></script>
   <script defer src="./world.js"></script>
   <script defer src="./app.js"></script>
 </head>
@@ -72,7 +73,7 @@
 
         <section class="panel" id="object-panel" role="tabpanel" aria-labelledby="object-tab">
           <div class="selection">
-            <span id="object-icon" class="object-icon light-symbol" aria-hidden="true">♪</span>
+            <img id="object-icon" class="object-icon" src="./assets/icons/ocarina.webp" width="56" height="56" alt="">
             <div><p class="selection-label">Objek terpilih</p><h3 id="object-name">Ocarina Biru</h3></div>
           </div>
           <div class="axis-line setting-row">
@@ -123,6 +124,11 @@
       </aside>
     </div>
   </main>
+
+  <footer class="page-footer" aria-label="Kredit model ocarina">
+    <a href="https://commons.wikimedia.org/wiki/File:Updated_12_Hole_Ocarina.stl" target="_blank" rel="noopener noreferrer">Model ocarina · RobSoundtrack</a>
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+  </footer>
 
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="dialog-heading"><h2 id="guide-title">Panduan Eksplorasi</h2><form method="dialog"><button type="submit" aria-label="Tutup panduan">×</button></form></div>

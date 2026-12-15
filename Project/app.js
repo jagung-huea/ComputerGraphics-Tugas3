@@ -179,7 +179,12 @@ function start() {
     button.className = 'object-choice';
     button.dataset.object = id;
     button.setAttribute('aria-label', artifact.name);
-    button.textContent = artifact.name;
+    const thumbnail = document.createElement('img');
+    thumbnail.className = 'object-thumb';
+    thumbnail.src = `./assets/icons/${id}.webp`;
+    thumbnail.width = thumbnail.height = 48;
+    thumbnail.alt = '';
+    button.append(thumbnail, artifact.name);
     button.addEventListener('click', () => select(id));
     list.append(button);
   }
@@ -187,6 +192,7 @@ function start() {
   function select(id) {
     activeId = id;
     const artifact = objects.get(id);
+    byId('object-icon').src = `./assets/icons/${id}.webp`;
     byId('object-name').textContent = artifact.name;
     press(buttons('object'), 'object', id);
     setTab(byId('object-tab'));
