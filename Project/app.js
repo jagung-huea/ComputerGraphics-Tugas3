@@ -78,6 +78,7 @@ function start() {
   let axis = 'x';
   let time = 'day';
   let pending = false;
+  let contextLost = false;
   const marker = byId('object-marker');
   const markerPosition = new THREE.Vector3();
   const needle = byId('compass-needle');
@@ -101,10 +102,11 @@ function start() {
   }
 
   function requestRender() {
-    if (pending) return;
+    if (pending || contextLost) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
+      if (contextLost) return;
       renderer.render(scene, camera);
       if (photoImage.isConnected) positionLocalPhoto();
       const { group, markerHeight } = objects.get(activeId);
@@ -367,6 +369,24 @@ function start() {
     if (event.key === 'ArrowDown') controls.rotateUp(-turn);
   });
 
+  const setAvailable = (available) => {
+    contextLost = !available;
+    message.hidden = available;
+    if (!available) {
+      marker.hidden = true;
+      message.textContent = 'Koneksi WebGL terputus. Tunggu sebentar atau muat ulang halaman.';
+    }
+    for (const element of document.querySelectorAll('main button, main input')) element.disabled = !available;
+    if (available) {
+      renderer.shadowMap.needsUpdate = true;
+      requestRender();
+    }
+  };
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    setAvailable(false);
+  });
+  canvas.addEventListener('webglcontextrestored', () => setAvailable(true));
   new ResizeObserver(resize).observe(viewport);
   resize();
   setView('orbit');
